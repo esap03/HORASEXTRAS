@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Horas Extras · Administrador</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+  :root{--bg:#0d1117;--surface:#161b22;--surface2:#1c2330;--border:#30363d;--accent:#f0a500;--accent2:#e05c00;--text:#e6edf3;--muted:#8b949e;--danger:#f85149;--success:#3fb950;--blue:#58a6ff;--radius:10px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:0 0 60px}
+  header{background:linear-gradient(135deg,#0d1117 0%,#1a1f2e 50%,#0d1117 100%);border-bottom:1px solid var(--border);padding:28px 32px;display:flex;align-items:center;gap:18px;position:relative;overflow:hidden}
+  header::before{content:'';position:absolute;top:-40px;left:-40px;width:220px;height:220px;background:radial-gradient(circle,rgba(240,165,0,.12) 0%,transparent 70%);pointer-events:none}
+  .header-icon{width:52px;height:52px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;box-shadow:0 4px 20px rgba(240,165,0,.3)}
+  .header-text h1{font-size:1.5rem;font-weight:800;letter-spacing:-.5px}
+  .header-text p{font-size:.82rem;color:var(--muted);margin-top:2px}
+  .sync-bar{background:var(--surface2);border-bottom:1px solid var(--border);padding:8px 32px;display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--muted)}
+  .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);transition:background .3s}
+  .sync-dot.ok{background:var(--success)}.sync-dot.loading{background:var(--accent);animation:pulse 1s infinite}.sync-dot.error{background:var(--danger)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  main{max-width:900px;margin:0 auto;padding:32px 20px 0}
+  .name-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 22px;margin-bottom:24px;display:flex;align-items:center;gap:14px}
+  .name-card label{font-size:.8rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.08em;display:block;margin-bottom:6px}
+  .name-card input{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Sora',sans-serif;font-size:1rem;font-weight:600;padding:9px 14px;width:100%;outline:none;transition:border-color .2s}
+  .name-card input:focus{border-color:var(--accent)}
+  .form-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:28px}
+  .form-card h2{font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin-bottom:20px;display:flex;align-items:center;gap:8px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+  @media(max-width:700px){.form-grid{grid-template-columns:1fr 1fr}}
+  @media(max-width:440px){.form-grid{grid-template-columns:1fr}}
+  .form-group{display:flex;flex-direction:column;gap:6px}
+  .form-group label{font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+  .form-group input,.form-group textarea{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Sora',sans-serif;font-size:.9rem;padding:9px 12px;outline:none;transition:border-color .2s,box-shadow .2s;width:100%}
+  .form-group input:focus,.form-group textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(240,165,0,.1)}
+  .form-group textarea{resize:vertical;min-height:64px}
+  .activity-group{grid-column:1/-1}
+  .total-display{background:linear-gradient(135deg,rgba(240,165,0,.1),rgba(224,92,0,.08));border:1px solid rgba(240,165,0,.3);border-radius:8px;padding:9px 14px;font-family:'JetBrains Mono',monospace;font-size:1rem;font-weight:600;color:var(--accent);display:flex;align-items:center;min-height:40px}
+  .btn-add{width:100%;padding:12px;border:none;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000;font-family:'Sora',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;transition:opacity .2s,transform .1s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}
+  .btn-add:hover{opacity:.9;transform:translateY(-1px)}.btn-add:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .table-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:28px}
+  .table-header{padding:16px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+  .table-header h2{font-size:.9rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--blue);display:flex;align-items:center;gap:8px}
+  .badge{background:rgba(88,166,255,.15);color:var(--blue);border:1px solid rgba(88,166,255,.3);border-radius:20px;padding:2px 10px;font-size:.75rem;font-weight:700;font-family:'JetBrains Mono',monospace}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse}
+  thead tr{background:var(--surface2)}
+  th{padding:10px 14px;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:11px 14px;font-size:.88rem;border-bottom:1px solid rgba(48,54,61,.6);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:rgba(255,255,255,.02)}
+  .td-mono{font-family:'JetBrains Mono',monospace;font-size:.85rem}
+  .td-horas{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--accent)}
+  .btn-del{background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.25);border-radius:6px;color:var(--danger);cursor:pointer;padding:4px 10px;font-size:.78rem;font-weight:600;transition:background .2s}
+  .btn-del:hover{background:rgba(248,81,73,.22)}
+  .empty-state{text-align:center;padding:48px 20px;color:var(--muted);font-size:.9rem}
+  .empty-state .empty-icon{font-size:40px;margin-bottom:12px;opacity:.5}
+  .totals-bar{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:16px 22px;display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+  .totals-label{font-size:.82rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+  .totals-value{font-family:'JetBrains Mono',monospace;font-size:1.5rem;font-weight:700;color:var(--accent);letter-spacing:-1px}
+  .actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:28px}
+  @media(max-width:500px){.actions{grid-template-columns:1fr}}
+  .btn-action{padding:13px 18px;border:none;border-radius:8px;font-family:'Sora',sans-serif;font-size:.88rem;font-weight:700;cursor:pointer;transition:opacity .2s,transform .1s;display:flex;align-items:center;justify-content:center;gap:8px}
+  .btn-action:hover{opacity:.88;transform:translateY(-1px)}
+  .btn-word{background:linear-gradient(135deg,#2b6cb0,#1a4a8a);color:#fff}
+  .btn-pdf{background:linear-gradient(135deg,#c0392b,#8e1a1a);color:#fff}
+  .btn-reset{background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.3);color:var(--danger)}
+  .loading-overlay{position:fixed;inset:0;background:rgba(13,17,23,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px}
+  .spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+  .spinner-sm{width:18px;height:18px;border:2px solid rgba(0,0,0,.3);border-top-color:#000;border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading-overlay p{color:var(--muted);font-size:.9rem}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:1000;opacity:0;pointer-events:none;transition:opacity .2s}
+  .modal-overlay.open{opacity:1;pointer-events:all}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px 30px;max-width:380px;width:90%;transform:scale(.95);transition:transform .2s}
+  .modal-overlay.open .modal{transform:scale(1)}
+  .modal h3{font-size:1.1rem;font-weight:700;margin-bottom:10px}
+  .modal p{font-size:.88rem;color:var(--muted);margin-bottom:22px}
+  .modal-btns{display:flex;gap:10px;justify-content:flex-end}
+  .btn-cancel{padding:9px 18px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--text);font-family:'Sora',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer}
+  .btn-confirm-reset{padding:9px 18px;border-radius:7px;border:none;background:var(--danger);color:#fff;font-family:'Sora',sans-serif;font-size:.88rem;font-weight:700;cursor:pointer}
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:.88rem;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,.4);z-index:2000;transform:translateY(20px);opacity:0;transition:all .3s;display:flex;align-items:center;gap:8px}
+  .toast.show{transform:translateY(0);opacity:1}
+  .login-overlay{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:1500;padding:20px}
+  .login-overlay.open{display:flex}
+  .login-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px 30px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:14px}
+  .login-card h3{font-size:1.1rem;font-weight:700}
+  .login-card p{font-size:.82rem;color:var(--muted)}
+  .link-btn{background:none;border:none;color:var(--blue);cursor:pointer;font-family:'Sora',sans-serif;font-size:.84rem;font-weight:600;padding:6px}
+  .link-btn:hover{text-decoration:underline}
+  .login-error{color:var(--danger);font-size:.82rem;min-height:1em}
+  .btn-logout{margin-left:auto;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;padding:3px 10px;font-family:'Sora',sans-serif;font-size:.75rem;display:none}
+  .btn-logout:hover{color:var(--text)}
+  .persona{flex:1;min-width:0}
+  .persona strong{display:block;font-size:1.05rem}
+  .persona span{font-size:.82rem;color:var(--muted)}
+  .form-grid.tres{grid-template-columns:2fr 1fr 1.4fr}
+  @media(max-width:700px){.form-grid.tres{grid-template-columns:1fr}}
+  .acciones{display:flex;gap:6px;flex-wrap:wrap}
+  .btn-mini{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;padding:5px 10px;font-family:'Sora',sans-serif;font-size:.76rem;font-weight:600;white-space:nowrap}
+  .btn-mini:hover{border-color:var(--muted)}
+  .estado{font-size:.78rem;font-weight:700;white-space:nowrap}
+  .estado.ok{color:var(--success)}.estado.espera{color:var(--accent)}.estado.off{color:var(--danger)}
+  .credencial{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:.9rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+  .fila-botones{display:flex;gap:10px}
+  .fila-botones .btn-cancel{margin-top:6px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-icon">🛡️</div>
+  <div class="header-text">
+    <h1>Administrador de cuentas</h1>
+    <p>Horas extras · crea y gestiona las cuentas de los trabajadores</p>
+  </div>
+</header>
+
+<div class="sync-bar">
+  <div class="sync-dot loading" id="syncDot"></div>
+  <span id="syncMsg">Conectando...</span>
+  <button class="btn-logout" id="btnLogout" onclick="cerrarSesion()">Cerrar sesión</button>
+</div>
+
+<main>
+  <form class="form-card" id="cuentaForm">
+    <h2 id="cuentaTitulo">➕ Nueva cuenta</h2>
+    <div class="form-grid tres">
+      <div class="form-group">
+        <label for="nombre">Nombre completo</label>
+        <input type="text" id="nombre" maxlength="80" autocomplete="off" required />
+      </div>
+      <div class="form-group">
+        <label for="dni">DNI</label>
+        <input type="text" id="dni" inputmode="numeric" pattern="\d{8}" maxlength="8" title="8 dígitos" autocomplete="off" required />
+      </div>
+      <div class="form-group">
+        <label for="cargo">Cargo</label>
+        <input type="text" id="cargo" maxlength="80" autocomplete="off" required />
+      </div>
+    </div>
+    <div class="login-error" id="cuentaError" role="alert"></div>
+    <div class="fila-botones">
+      <button class="btn-add" type="submit" id="btnCuenta">Crear cuenta</button>
+      <button class="btn-cancel" type="button" id="btnCancelar" onclick="terminarEdicion()" hidden>Cancelar</button>
+    </div>
+  </form>
+
+  <div class="table-card">
+    <div class="table-header">
+      <h2>👥 Trabajadores</h2>
+      <span class="badge" id="countBadge">0 cuentas</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nombre</th><th>DNI (usuario)</th><th>Cargo</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState">Todavía no hay cuentas. Crea la primera arriba.</div>
+    </div>
+  </div>
+</main>
+
+<div class="login-overlay" id="loginOverlay">
+  <form class="login-card" id="loginForm">
+    <h3>🛡️ Administrador</h3>
+    <div class="form-group">
+      <label for="loginUsuario">Usuario</label>
+      <input type="text" id="loginUsuario" autocomplete="username" autocapitalize="none" spellcheck="false" pattern="[A-Za-z0-9._\-]+" required />
+    </div>
+    <div class="form-group">
+      <label for="loginClave">Contraseña</label>
+      <input type="password" id="loginClave" autocomplete="current-password" required />
+    </div>
+    <div class="login-error" id="loginError" role="alert"></div>
+    <button class="btn-add" type="submit" id="btnLogin">Entrar</button>
+    <p>¿Eres trabajador? <a href="usuarios.html" style="color:var(--blue)">Entra aquí</a>.</p>
+  </form>
+</div>
+
+<div class="login-overlay" id="credOverlay">
+  <div class="login-card" style="max-width:440px">
+    <h3 id="credTitulo"></h3>
+    <p>Envía estos datos al trabajador. La contraseña solo se muestra ahora; al entrar, tendrá que elegir la suya.</p>
+    <div class="credencial" id="credTexto"></div>
+    <button class="btn-add" type="button" onclick="copiarCredencial()">Copiar</button>
+    <button class="link-btn" type="button" onclick="cerrarCredencial()">Ya la envié, cerrar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SUPA_URL = 'https://agjjhhazpgcqmbotjeln.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFnampoaGF6cGdjcW1ib3RqZWxuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5MDA1NDgsImV4cCI6MjA5MjQ3NjU0OH0.6PwMJrS_F9VzjktoTPM6xkRrkxhCZUB7ac_LwCb6ts0';
+// Esta página no tiene permisos especiales: la función "cuentas" comprueba en
+// el servidor que quien llama sea el administrador.
+const sb = supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { storageKey: 'horas-admin-auth' } });
+const $ = id => document.getElementById(id);
+
+let cuentas = [];
+let editando = null;
+
+function setSyncStatus(state, msg) {
+  $('syncDot').className = 'sync-dot ' + state;
+  $('syncMsg').textContent = msg;
+}
+
+function toast(msg, color = '#3fb950') {
+  const el = $('toast');
+  el.textContent = msg;
+  el.style.borderColor = color + '55';
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ===== SESIÓN =====
+function mostrarLogin(mensaje = '') {
+  cuentas = [];
+  render();
+  $('btnLogout').style.display = 'none';
+  $('loginError').textContent = mensaje;
+  $('loginOverlay').classList.add('open');
+  setSyncStatus('error', 'Sin sesión');
+  $('loginUsuario').focus();
+}
+
+$('loginForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('loginError').textContent = '';
+  $('btnLogin').disabled = true;
+  const { error } = await sb.auth.signInWithPassword({
+    email: `${$('loginUsuario').value.trim().toLowerCase()}@horasextras.local`,
+    password: $('loginClave').value
+  });
+  $('btnLogin').disabled = false;
+  $('loginClave').value = '';
+  if (error) {
+    $('loginError').textContent = error.status === 429 ? 'Demasiados intentos, espera unos minutos'
+      : !error.status || error.status >= 500 ? 'No se pudo conectar con el servidor. Intenta más tarde.'
+      : 'Usuario o contraseña incorrectos';
+    return;
+  }
+  iniciar();
+});
+
+async function cerrarSesion(mensaje) {
+  await sb.auth.signOut({ scope: 'local' });
+  terminarEdicion();
+  mostrarLogin(mensaje);
+}
+
+async function iniciar() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { mostrarLogin(); return; }
+  if (session.user.app_metadata.rol !== 'admin') { cerrarSesion('Esa cuenta no es de administrador'); return; }
+  $('loginOverlay').classList.remove('open');
+  $('btnLogout').style.display = 'block';
+  setSyncStatus('loading', 'Cargando cuentas...');
+  try {
+    cuentas = (await llamar({ accion: 'listar' })).usuarios;
+    render();
+    setSyncStatus('ok', 'Conectado');
+  } catch (e) {
+    setSyncStatus('error', e.message);
+  }
+}
+
+// ===== CUENTAS =====
+async function llamar(datos) {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { mostrarLogin('Tu sesión terminó, entra otra vez'); throw new Error('Sin sesión'); }
+  let res, cuerpo;
+  try {
+    res = await fetch(`${SUPA_URL}/functions/v1/cuentas`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPA_KEY, Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify(datos)
+    });
+    cuerpo = await res.json();
+  } catch { throw new Error('No se pudo conectar con el servidor'); }
+  if (!res.ok) throw new Error(cuerpo.error || 'Error del servidor');
+  return cuerpo;
+}
+
+function render() {
+  $('countBadge').textContent = cuentas.length + (cuentas.length === 1 ? ' cuenta' : ' cuentas');
+  $('emptyState').style.display = cuentas.length ? 'none' : 'block';
+  $('tbody').replaceChildren(...cuentas.map(c => {
+    const tr = document.createElement('tr');
+    [c.nombre, c.dni, c.cargo].forEach((texto, i) => {
+      const td = tr.insertCell();
+      td.textContent = texto;
+      if (i === 1) td.className = 'td-mono';
+    });
+    const estado = document.createElement('span');
+    const [clase, texto] = !c.activo ? ['off', 'Desactivada'] : c.debe_cambiar ? ['espera', 'Falta primer ingreso'] : ['ok', 'Activa'];
+    estado.className = 'estado ' + clase;
+    estado.textContent = texto;
+    tr.insertCell().append(estado);
+    const caja = document.createElement('div');
+    caja.className = 'acciones';
+    caja.append(
+      boton('Editar', () => editar(c)),
+      boton('Nueva contraseña', () => nuevaClave(c)),
+      boton(c.activo ? 'Desactivar' : 'Activar', () => cambiarEstado(c)),
+    );
+    tr.insertCell().append(caja);
+    return tr;
+  }));
+}
+
+function boton(texto, accion) {
+  const b = document.createElement('button');
+  b.className = 'btn-mini';
+  b.textContent = texto;
+  b.onclick = async () => {
+    b.disabled = true;
+    try { await accion(); } catch (e) { toast('❌ ' + e.message, '#f85149'); }
+    b.disabled = false;
+  };
+  return b;
+}
+
+function guardarEnLista(usuario) {
+  cuentas = cuentas.filter(c => c.id !== usuario.id).concat(usuario).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  render();
+}
+
+$('cuentaForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('cuentaError').textContent = '';
+  $('btnCuenta').disabled = true;
+  try {
+    const datos = { nombre: $('nombre').value, dni: $('dni').value, cargo: $('cargo').value };
+    const r = await llamar(editando ? { accion: 'editar', id: editando, ...datos } : { accion: 'crear', ...datos });
+    guardarEnLista(r.usuario);
+    if (editando) toast('✅ Datos actualizados');
+    else mostrarCredencial('✅ Cuenta creada', r);
+    terminarEdicion();
+  } catch (e) {
+    $('cuentaError').textContent = e.message;
+  } finally {
+    $('btnCuenta').disabled = false;
+  }
+});
+
+function editar(c) {
+  editando = c.id;
+  $('nombre').value = c.nombre; $('dni').value = c.dni; $('cargo').value = c.cargo;
+  $('dni').disabled = true; // el DNI es el usuario: no cambia
+  $('cuentaTitulo').textContent = '✏️ Editar cuenta';
+  $('btnCuenta').textContent = 'Guardar cambios';
+  $('btnCancelar').hidden = false;
+  $('cuentaError').textContent = '';
+  $('nombre').focus();
+}
+
+function terminarEdicion() {
+  editando = null;
+  $('cuentaForm').reset();
+  $('dni').disabled = false;
+  $('cuentaTitulo').textContent = '➕ Nueva cuenta';
+  $('btnCuenta').textContent = 'Crear cuenta';
+  $('btnCancelar').hidden = true;
+  $('cuentaError').textContent = '';
+}
+
+async function nuevaClave(c) {
+  if (!confirm(`¿Crear una contraseña nueva para ${c.nombre}? La actual dejará de funcionar.`)) return;
+  const r = await llamar({ accion: 'nueva_clave', id: c.id });
+  guardarEnLista(r.usuario);
+  mostrarCredencial('🔑 Contraseña nueva', r);
+}
+
+async function cambiarEstado(c) {
+  if (c.activo && !confirm(`¿Desactivar la cuenta de ${c.nombre}? No podrá entrar, pero sus registros se conservan.`)) return;
+  const r = await llamar({ accion: c.activo ? 'desactivar' : 'activar', id: c.id });
+  guardarEnLista(r.usuario);
+  toast(r.usuario.activo ? '✅ Cuenta activada' : 'Cuenta desactivada');
+}
+
+function mostrarCredencial(titulo, { usuario, clave }) {
+  $('credTitulo').textContent = titulo;
+  $('credTexto').textContent = `${usuario.nombre}\nPágina: ${new URL('usuarios.html', location.href).href}\nUsuario: ${usuario.dni}\nContraseña: ${clave}`;
+  $('credOverlay').classList.add('open');
+}
+
+async function copiarCredencial() {
+  try { await navigator.clipboard.writeText($('credTexto').textContent); toast('✅ Copiado'); }
+  catch { toast('Mantén pulsado el texto para copiarlo', '#f0a500'); }
+}
+
+function cerrarCredencial() {
+  $('credOverlay').classList.remove('open');
+  $('credTexto').textContent = '';
+}
+
+iniciar();
+</script>
+</body>
+</html>
