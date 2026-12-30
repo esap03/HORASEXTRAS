@@ -102,6 +102,8 @@
   .estado{font-size:.78rem;font-weight:700;white-space:nowrap}
   .estado.ok{color:var(--success)}.estado.espera{color:var(--accent)}.estado.off{color:var(--danger)}
   .credencial{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:.9rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+  .btn-mini.peligro{color:var(--danger)}
+  .btn-mini.peligro:hover{border-color:var(--danger)}
   .fila-botones{display:flex;gap:10px}
   .fila-botones .btn-cancel{margin-top:6px}
 </style>
@@ -192,6 +194,22 @@
   </form>
 </div>
 
+<div class="login-overlay" id="borrarOverlay">
+  <form class="login-card" id="borrarForm">
+    <h3>⚠️ Eliminar cuenta</h3>
+    <p id="borrarMsg"></p>
+    <div class="form-group">
+      <label for="borrarDni">Escribe su DNI para confirmar</label>
+      <input type="text" id="borrarDni" inputmode="numeric" maxlength="8" autocomplete="off" required />
+    </div>
+    <div class="login-error" id="borrarError" role="alert"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" type="button" onclick="cerrarBorrar()">Cancelar</button>
+      <button class="btn-confirm-reset" type="submit" id="btnBorrar">Eliminar</button>
+    </div>
+  </form>
+</div>
+
 <div class="login-overlay" id="credOverlay">
   <div class="login-card" style="max-width:440px">
     <h3 id="credTitulo"></h3>
@@ -216,6 +234,7 @@ const $ = id => document.getElementById(id);
 let cuentas = [];
 let editando = null;
 let claveDe = null; // cuenta a la que se le asigna contraseña
+let borrarDe = null; // cuenta que se va a eliminar
 
 function setSyncStatus(state, msg) {
   $('syncDot').className = 'sync-dot ' + state;
@@ -264,6 +283,7 @@ async function cerrarSesion(mensaje) {
   await sb.auth.signOut({ scope: 'local' });
   terminarEdicion();
   cerrarClave();
+  cerrarBorrar();
   mostrarLogin(mensaje);
 }
 
@@ -317,10 +337,13 @@ function render() {
     tr.insertCell().append(estado);
     const caja = document.createElement('div');
     caja.className = 'acciones';
+    const eliminar = boton('Eliminar', () => pedirBorrar(c));
+    eliminar.classList.add('peligro');
     caja.append(
       boton('Editar', () => editar(c)),
       boton('Nueva contraseña', () => nuevaClave(c)),
       boton(c.activo ? 'Desactivar' : 'Activar', () => cambiarEstado(c)),
+      eliminar,
     );
     tr.insertCell().append(caja);
     return tr;
@@ -419,6 +442,43 @@ async function cambiarEstado(c) {
   guardarEnLista(r.usuario);
   toast(r.usuario.activo ? '✅ Cuenta activada' : 'Cuenta desactivada');
 }
+
+async function pedirBorrar(c) {
+  const { registros } = await llamar({ accion: 'contar_registros', id: c.id });
+  borrarDe = c;
+  const perdida = registros === 0 ? 'No tiene registros de horas.'
+    : registros === 1 ? 'También se borrará su único registro de horas.'
+    : `También se borrarán sus ${registros} registros de horas.`;
+  $('borrarMsg').textContent = `Vas a eliminar la cuenta de ${c.nombre} (DNI ${c.dni}). ${perdida} No se puede deshacer. Si solo quieres que no entre, usa Desactivar.`;
+  $('borrarOverlay').classList.add('open');
+  $('borrarDni').focus();
+}
+
+function cerrarBorrar() {
+  borrarDe = null;
+  $('borrarForm').reset();
+  $('borrarError').textContent = '';
+  $('borrarOverlay').classList.remove('open');
+}
+
+$('borrarForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('borrarError').textContent = '';
+  $('btnBorrar').disabled = true;
+  try {
+    const { id } = borrarDe;
+    await llamar({ accion: 'eliminar', id, dni: $('borrarDni').value.trim() });
+    if (editando === id) terminarEdicion();
+    cuentas = cuentas.filter(c => c.id !== id);
+    render();
+    cerrarBorrar();
+    toast('Cuenta eliminada');
+  } catch (e) {
+    $('borrarError').textContent = e.message;
+  } finally {
+    $('btnBorrar').disabled = false;
+  }
+});
 
 function mostrarCredencial(titulo, nota, { usuario, clave }) {
   $('credTitulo').textContent = titulo;
