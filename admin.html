@@ -178,10 +178,24 @@
   </form>
 </div>
 
+<div class="login-overlay" id="claveOverlay">
+  <form class="login-card" id="claveForm">
+    <h3>🔑 Nueva contraseña</h3>
+    <p id="claveMsg"></p>
+    <div class="form-group">
+      <label for="claveNueva">Contraseña (6 caracteres o más)</label>
+      <input type="text" id="claveNueva" autocomplete="off" autocapitalize="none" spellcheck="false" minlength="6" maxlength="72" required />
+    </div>
+    <div class="login-error" id="claveError" role="alert"></div>
+    <button class="btn-add" type="submit" id="btnClave">Guardar contraseña</button>
+    <button class="link-btn" type="button" onclick="cerrarClave()">Cancelar</button>
+  </form>
+</div>
+
 <div class="login-overlay" id="credOverlay">
   <div class="login-card" style="max-width:440px">
     <h3 id="credTitulo"></h3>
-    <p>Envía estos datos al trabajador. La contraseña solo se muestra ahora; al entrar, tendrá que elegir la suya.</p>
+    <p id="credMsg"></p>
     <div class="credencial" id="credTexto"></div>
     <button class="btn-add" type="button" onclick="copiarCredencial()">Copiar</button>
     <button class="link-btn" type="button" onclick="cerrarCredencial()">Ya la envié, cerrar</button>
@@ -201,6 +215,7 @@ const $ = id => document.getElementById(id);
 
 let cuentas = [];
 let editando = null;
+let claveDe = null; // cuenta a la que se le asigna contraseña
 
 function setSyncStatus(state, msg) {
   $('syncDot').className = 'sync-dot ' + state;
@@ -248,6 +263,7 @@ $('loginForm').addEventListener('submit', async (ev) => {
 async function cerrarSesion(mensaje) {
   await sb.auth.signOut({ scope: 'local' });
   terminarEdicion();
+  cerrarClave();
   mostrarLogin(mensaje);
 }
 
@@ -337,7 +353,7 @@ $('cuentaForm').addEventListener('submit', async (ev) => {
     const r = await llamar(editando ? { accion: 'editar', id: editando, ...datos } : { accion: 'crear', ...datos });
     guardarEnLista(r.usuario);
     if (editando) toast('✅ Datos actualizados');
-    else mostrarCredencial('✅ Cuenta creada', r);
+    else mostrarCredencial('✅ Cuenta creada', 'Al entrar por primera vez, tendrá que elegir la suya.', r);
     terminarEdicion();
   } catch (e) {
     $('cuentaError').textContent = e.message;
@@ -367,12 +383,35 @@ function terminarEdicion() {
   $('cuentaError').textContent = '';
 }
 
-async function nuevaClave(c) {
-  if (!confirm(`¿Crear una contraseña nueva para ${c.nombre}? La actual dejará de funcionar.`)) return;
-  const r = await llamar({ accion: 'nueva_clave', id: c.id });
-  guardarEnLista(r.usuario);
-  mostrarCredencial('🔑 Contraseña nueva', r);
+function nuevaClave(c) {
+  claveDe = c;
+  $('claveMsg').textContent = `Escribe la contraseña para ${c.nombre}. La actual dejará de funcionar.`;
+  $('claveOverlay').classList.add('open');
+  $('claveNueva').focus();
 }
+
+function cerrarClave() {
+  claveDe = null;
+  $('claveForm').reset();
+  $('claveError').textContent = '';
+  $('claveOverlay').classList.remove('open');
+}
+
+$('claveForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('claveError').textContent = '';
+  $('btnClave').disabled = true;
+  try {
+    const r = await llamar({ accion: 'nueva_clave', id: claveDe.id, clave: $('claveNueva').value });
+    guardarEnLista(r.usuario);
+    cerrarClave();
+    mostrarCredencial('🔑 Contraseña cambiada', 'Ya puede entrar con ella.', r);
+  } catch (e) {
+    $('claveError').textContent = e.message;
+  } finally {
+    $('btnClave').disabled = false;
+  }
+});
 
 async function cambiarEstado(c) {
   if (c.activo && !confirm(`¿Desactivar la cuenta de ${c.nombre}? No podrá entrar, pero sus registros se conservan.`)) return;
@@ -381,8 +420,9 @@ async function cambiarEstado(c) {
   toast(r.usuario.activo ? '✅ Cuenta activada' : 'Cuenta desactivada');
 }
 
-function mostrarCredencial(titulo, { usuario, clave }) {
+function mostrarCredencial(titulo, nota, { usuario, clave }) {
   $('credTitulo').textContent = titulo;
+  $('credMsg').textContent = `Envía estos datos al trabajador. La contraseña solo se muestra ahora. ${nota}`;
   $('credTexto').textContent = `${usuario.nombre}\nPágina: ${new URL('usuarios.html', location.href).href}\nUsuario: ${usuario.dni}\nContraseña: ${clave}`;
   $('credOverlay').classList.add('open');
 }
